@@ -1,4 +1,3 @@
-import locale
 import smtplib
 from datetime import date
 from email.mime.multipart import MIMEMultipart
@@ -10,13 +9,18 @@ from utils.logger import create_logger
 
 
 log = create_logger("mailer.py")
-locale.setlocale(locale.LC_TIME, "fr_FR.UTF-8")  # Linux/macOS
+
+FRENCH_DAYS = ("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche")
+FRENCH_MONTHS = ("Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet",
+                 "Août", "Septembre", "Octobre", "Novembre", "Décembre")
+
+def format_french_date(day: date) -> str:
+    return f"{FRENCH_DAYS[day.weekday()]} {day.day:02d} {FRENCH_MONTHS[day.month - 1]}"
 
 
 def send_mail(new_jobs: JobList, already_saved_jobs: JobList, deleted_jobs: JobList, growth: float):
     try:
-        today = date.today()
-        subject = f"Offres d'emplois du {today.strftime('%A %d %B').title()}"
+        subject = f"Offres d'emplois du {format_french_date(date.today())}"
         email_body = format_email_body(subject, new_jobs, already_saved_jobs, deleted_jobs, growth)
 
         message = MIMEMultipart("alternative")
@@ -54,7 +58,7 @@ def format_email_body(subject: str, new_jobs: JobList, already_saved_jobs: JobLi
                 </div>
                 <div style="padding-left:6px;padding-top:6px;margin-bottom:12px;font-size:13px;color:#6b7280;border-top:1px solid;">
                     <p stype="margin:0;">
-                    { f'<a href="https://www.google.fr/maps/search/{{ o.lat }},{{ o.lon }}" target="_blank" rel="noopener">{job.address.title()}</a>'
+                    { f'<a href="https://www.google.fr/maps/search/{job.lat},{job.lon}" target="_blank" rel="noopener">{job.address.title()}</a>'
                         if job.lat and job.lon else job.address.title()
                     }
                     </p>
@@ -85,10 +89,9 @@ def format_email_body(subject: str, new_jobs: JobList, already_saved_jobs: JobLi
         growth_color = "#00ff00"
     else:
         growth_color = "#ffffff"
-    filtered_deleted_jobs = JobList([job for job in deleted_jobs if job.title != "Candidature spontanée"])
     title_new_jobs = f"<h3 style=\"color:#00aa00;\">Nouvelles offres ({len(new_jobs)})</h3>{modals(new_jobs[:12])}" if len(new_jobs) > 0 else ""
     title_interesting_jobs = f"<h3 style=\"color:#aaaa00\">Offres intéressantes</h3>{modals(already_saved_jobs[:12])}" if len(already_saved_jobs) > 0 else ""
-    title_deleted_jobs = f"<h3 style=\"color:#aa0000\">Offres expirées ({len(deleted_jobs)})</h3>{modals(filtered_deleted_jobs[:12])}" if len(deleted_jobs) > 0 else ""
+    title_deleted_jobs = f"<h3 style=\"color:#aa0000\">Offres expirées ({len(deleted_jobs)})</h3>{modals(deleted_jobs[:12])}" if len(deleted_jobs) > 0 else ""
     return f"""
         <html><body>
         <h2>{subject}</h2>

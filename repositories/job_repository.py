@@ -117,7 +117,7 @@ class JobRepository:
         job_ids = {job.id for job in jobs}
         cursor = self.conn.execute("SELECT * FROM jobs")
         for row in cursor:
-            if row["id"] not in job_ids:
+            if row["id"] not in job_ids and row["title"] != "Candidature spontanée":
                 try:
                     job = self._row_to_job(row)
                     deleted_jobs.append(job)
