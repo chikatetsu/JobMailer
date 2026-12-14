@@ -117,7 +117,7 @@ class WelcomeToTheJungle(BaseScraper, SessionScraper):
         office_raw = job_json.get("offices", [{}])[0]
         if not office_raw:
             return ""
-        city = office_raw.get("city", None).title()
+        city = office_raw.get("city", None)
         city = city.title() if city else ""
         return city
 
